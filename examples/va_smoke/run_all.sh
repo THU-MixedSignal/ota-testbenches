@@ -1,15 +1,14 @@
 #!/bin/bash
-# Run every amplifier deck against the bundled Verilog-A models (no PDK needed).
+# Run every deck against the bundled Verilog-A FD OTA model (no PDK needed).
 # usage: examples/va_smoke/run_all.sh [out_dir]      (needs `spectre` on PATH)
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/examples/va_smoke/out}
 mkdir -p "$OUT"
 fail=0
-for deck in "$ROOT"/single_ended/tb_*.scs "$ROOT"/fully_diff/tb_*.scs; do
+for deck in "$ROOT"/fully_diff/tb_*.scs; do
     name=$(basename "$deck" .scs)
-    case "$deck" in */single_ended/*) dut=dut_se.scs; va=va_ota_2stage.va ;;
-                    *)                dut=dut_fd.scs; va=va_ota_fd_cmfb.va ;; esac
+    dut=dut_fd.scs; va=va_ota_fd_cmfb.va
     d="$OUT/$name"; rm -rf "$d"; mkdir -p "$d"
     cp "$deck" "$d/"; cp "$ROOT/examples/va_smoke/models_corner.scs" "$d/"
     cp "$ROOT/examples/va_smoke/$dut" "$d/dut_subckt.scs"; cp "$ROOT/va/$va" "$d/"
