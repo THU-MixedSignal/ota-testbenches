@@ -2,7 +2,10 @@
 """Analyze Spectre PSF ASCII Monte Carlo mismatch offset outputs.
 
 Usage:
-  python analyze_mc.py <psf_dir> [<psf_dir> ...] [--spec-mv 15.0]
+  python analyze_mc.py <psf_dir> [<psf_dir> ...] [--spec-mv 15.0] [--noise-gain 1.0]
+
+--noise-gain divides the measured output offset to refer it to the input
+(1 + rf/rg for an inverting closed loop, 2 in tb_fd_ota_mc_offset.scs).
 
 Several directories pool the runs of batched jobs (same seed, firstrun=1, 51, ...).
 """
@@ -30,7 +33,7 @@ def _run_files(psf_dir: Path) -> list[Path]:
     return files
 
 
-def analyze_mc(psf_dir: Path | list[Path], *, spec_mv: float) -> dict[str, float]:
+def analyze_mc(psf_dir: Path | list[Path], *, spec_mv: float, noise_gain: float = 1.0) -> dict[str, float]:
     dirs = psf_dir if isinstance(psf_dir, list) else [psf_dir]
     files = [f for d in dirs for f in _run_files(Path(d))]
     if not files:
@@ -45,7 +48,7 @@ def analyze_mc(psf_dir: Path | list[Path], *, spec_mv: float) -> dict[str, float
             v = float(d["VOUT"][0])
         else:
             raise KeyError(f"Expected OUTP/OUTN or VOUT in {f}, found {sorted(d.keys())}")
-        vals.append(v * 1e3)
+        vals.append(v * 1e3 / noise_gain)
 
     arr = np.asarray(vals, dtype=float)
     mean = float(np.mean(arr))
@@ -59,6 +62,7 @@ def analyze_mc(psf_dir: Path | list[Path], *, spec_mv: float) -> dict[str, float
         "min_mv": float(np.min(arr)),
         "max_mv": float(np.max(arr)),
         "spec_abs_mv": spec_mv,
+        "noise_gain": noise_gain,
         "yield_pct": float(in_spec / len(arr) * 100.0),
     }
 
@@ -67,8 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Analyze Spectre Monte Carlo DC offset runs.")
     ap.add_argument("psf_dir", type=Path, nargs="+")
     ap.add_argument("--spec-mv", type=float, default=15.0)
+    ap.add_argument("--noise-gain", type=float, default=1.0, help="output-to-input offset gain")
     args = ap.parse_args(argv)
-    print(json.dumps(analyze_mc(args.psf_dir, spec_mv=args.spec_mv), indent=2))
+    print(json.dumps(analyze_mc(args.psf_dir, spec_mv=args.spec_mv, noise_gain=args.noise_gain), indent=2))
     return 0
 
 

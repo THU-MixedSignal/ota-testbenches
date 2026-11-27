@@ -1,0 +1,81 @@
+// =============================================================================
+// Process-Independent Fully Differential OTA TB — PVT Sweep, Saturation Audit
+// and Batched Monte Carlo
+// =============================================================================
+// The wrappers a signoff run needs, shown on the OTA in an inverting -rf/rg loop:
+//   1. Supply x temperature in ONE netlist: `sweep vdd { sweep temp { ... } }`.
+//      Corners are different `include ... section=` lines, so write one netlist
+//      per corner (5 corners x 2 supplies x 3 temperatures = 5 netlists, 30
+//      points). Put any other analysis (stb, ac, noise, tran) inside the same
+//      sweep to get it at every PVT point.
+//   2. Saturation audit at every point: `info what=oppoint where=rawfile`
+//      writes one `*.info` per point; audit them all with
+//        python3 ../common/tb/analyze_op_region.py <raw> --prefix I0. --margin-mv 50
+//   3. Monte Carlo in reproducible batches: the same `seed` with
+//      `firstrun = 1 + mc_batch*mc_batch_runs` gives exactly the samples of one
+//      long job. Make one netlist copy per batch (Spectre takes no parameter
+//      override on the command line), e.g. sed "s/mc_batch=0 /mc_batch=1 /",
+//      run each in its own directory and pool them with
+//        python3 ../common/tb/analyze_mc.py b0/raw b1/raw ... --noise-gain 2
+//      (verified: run 51 of batch 1 is bit-identical to run 51 of one
+//      numruns=100 job with the same seed).
+//
+// Inside a `sweep { }` every `dc` carries `restart=no` so it starts from the
+// previous point (see `tb_fd_ota_gain_swing.scs` for why).
+//
+// DUT interface contract:
+//   subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS
+// =============================================================================
+
+simulator lang=spectre
+global 0
+
+include "models_corner.scs"
+include "dut_subckt.scs"
+
+parameters \
+    vdd=0.9 \
+    vocm_frac=0.5 \
+    rf=100k \
+    rg=100k \
+    rcm=500k \
+    cload=2p \
+    mc_batch=0 \
+    mc_batch_runs=50 \
+    mc_seed=12345
+
+VSUP  (VDD 0)  vsource dc=vdd type=dc
+VGND  (VSS 0)  vsource dc=0   type=dc
+VVOCM (VOCM 0) vsource dc=vocm_frac*vdd type=dc
+
+RG_P (VOCM VIN) resistor r=rg
+RG_N (VOCM VIP) resistor r=rg
+RF_P (OUTP VIN) resistor r=rf
+RF_N (OUTN VIP) resistor r=rf
+
+I0    (VIP VIN VOCM VCM_FB OUTP OUTN VDD VSS) dut_fd_ota
+RCM_P (OUTP VCM_FB) resistor r=rcm
+RCM_N (OUTN VCM_FB) resistor r=rcm
+CL_P  (OUTP VSS) capacitor c=cload
+CL_N  (OUTN VSS) capacitor c=cload
+
+simulatorOptions options psfversion="1.4.0" \
+    reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
+    temp=27 tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
+
+// ── 1 + 2. Supply x temperature, with an operating-point dump per point ──────
+swv sweep param=vdd values=[0.81 0.99] {
+    swt sweep param=temp values=[-40 27 125] {
+        dcOp   dc restart=no
+        opinfo info what=oppoint where=rawfile
+    }
+}
+
+// ── 3. One Monte Carlo batch (mc_batch = 0, 1, 2, ...) ───────────────────────
+mc1 montecarlo variations=mismatch seed=mc_seed numruns=mc_batch_runs \
+    firstrun=1+mc_batch*mc_batch_runs savefamilyplots=yes {
+    mcOp dc
+}
+
+save OUTP OUTN VSUP:p
+saveOptions options save=selected

@@ -16,6 +16,8 @@ Standalone, zero-`analogLib` Spectre X (`+preset=cx`) signoff testbenches and PS
 | `tb_fd_ota_supply_surge_cmstep.scs` | `±50 mV` VDD surge + `0.2 V` CM step `tran` | `surge_vocm/vdiff_peak_mv`, `cm_step_vocm/vdiff_peak_mv`, `cm_step_vocm_settle_1mv_ns` |
 | `tb_fd_ota_sc_closed_loop.scs` | Switched-capacitor gain stage (`-cs/cf`, `cl`), 3 replicas: `stb_dm`/`stb_cm`, step `tran`, `noise` with a noiseless 10 MΩ summing-node DC path | In-circuit `T0`/`UGF`/`PM` of both loops, settling to a band around the actual final value, dynamic error at `t_eval`, static error `1/(1+T0)` (reported apart), integrated output/input noise, per-device noise shares |
 | `tb_fd_ota_gain_swing.scs` | Resistive closed loop (`-rf/rs`) DC sweep of the input | Local open-loop gain `A(Vod)` from the summing nodes, swing where `A >= (1-err)/(err*beta)` (`199/beta` at 0.5 %), and the -6 dB-from-peak swing |
+| `tb_fd_ota_mc_offset.scs` | Mismatch `montecarlo` in a -rf/rg loop, inputs at VOCM | Input-referred offset mean, sigma, 3-sigma, yield (`../common/tb/analyze_mc.py --noise-gain 2`) |
+| `tb_fd_ota_pvt_mc.scs` | `sweep vdd { sweep temp { dc; info oppoint } }` per corner, plus one reproducible Monte Carlo batch (`firstrun`) | Saturation audit at every PVT point (`../common/tb/analyze_op_region.py`), pooled batch statistics (`analyze_mc.py`) |
 | `analyze_fd_ota.py` | Standalone PSF ASCII analyzer (10 subcommands) | JSON summary |
 
 ## DUT Interface Contract

@@ -11,7 +11,7 @@ No `analogLib` cells or foundry names are used. Run with Spectre X (`+preset=cx`
 
 ## Verification items
 
-21 items, measured by 10 decks plus 2 PVT/Monte Carlo templates. One deck covers several items: `tb_fd_ota_dc_signoff` alone covers items 1–5 and 16. The analyzers report 122 metrics in total.
+21 items, measured by 12 decks. One deck covers several items: `tb_fd_ota_dc_signoff` alone covers items 1–5 and 16. The analyzers report 122 metrics in total.
 
 | # | Category | Item | Deck |
 |---|---|---|---|
@@ -34,18 +34,18 @@ No `analogLib` cells or foundry names are used. Run with Spectre X (`+preset=cx`
 | 17 | Integrity | Power-up/down ramp stability | `tb_fd_ota_power_ramp` |
 | 18 | Integrity | Supply surge ringing and input CM step | `tb_fd_ota_supply_surge_cmstep` |
 | 19 | In-circuit | Switched-capacitor stage: stability, settling (dynamic vs. static error), noise and device shares | `tb_fd_ota_sc_closed_loop` |
-| 20 | PVT | Supply × temperature sweep per corner, saturation audit at every point | `common/tb/tb_pvt_mc_wrapper_template` |
-| 21 | Statistical | Monte Carlo mismatch offset (batched, reproducible) | `common/tb/tb_mc_offset_template` |
+| 20 | PVT | Supply × temperature sweep per corner, saturation audit at every point | `tb_fd_ota_pvt_mc` |
+| 21 | Statistical | Monte Carlo mismatch offset (batched, reproducible) | `tb_fd_ota_mc_offset` |
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| [`fully_diff/`](fully_diff/README.md) | 10 decks and `analyze_fd_ota.py` |
-| `common/tb/` | Monte Carlo and PVT wrapper templates, `analyze_mc.py` and `analyze_op_region.py` |
+| [`fully_diff/`](fully_diff/README.md) | 12 decks (10 measurement decks, PVT and Monte Carlo) and `analyze_fd_ota.py` |
+| `common/tb/` | `analyze_mc.py` (Monte Carlo statistics, pools batches) and `analyze_op_region.py` (saturation audit) |
 | `common/` | `psf_utils.py` (PSF ASCII parser, FFT and crossing helpers) and a generic textbook BSIM4 card for smoke tests |
 | `va/` | Behavioral fully differential OTA with CMFB (`va_ota_fd_cmfb.va`), for smoke tests |
-| `examples/va_smoke/` | A DUT wrapper for the bundled model and `run_all.sh`, which runs every deck |
+| `examples/va_smoke/` | A DUT wrapper for the bundled model and `run_all.sh`, which runs every deck and every analyzer |
 | [`docs/`](docs/signoff-testbench-methodology.md) | [Methodology](docs/signoff-testbench-methodology.md) and the [verification guide and pitfalls](docs/simulation-and-verification.md) |
 
 ## DUT interface

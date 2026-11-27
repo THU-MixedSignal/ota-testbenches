@@ -2,7 +2,7 @@
 """Saturation audit over Spectre `info what=oppoint` PSF ASCII dumps.
 
 Reads every `*.info` file under the given directories (one per PVT / sweep
-point, e.g. from `tb_pvt_mc_wrapper_template.scs`), finds the MOS instances
+point, e.g. from `fully_diff/tb_fd_ota_pvt_mc.scs`), finds the MOS instances
 (entries carrying both `region` and `vdsat`) and lists those that are off,
 in triode or in breakdown, or whose |Vds| - |Vdsat| is below a margin.
 

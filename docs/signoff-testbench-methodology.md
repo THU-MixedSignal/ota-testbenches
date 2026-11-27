@@ -29,8 +29,8 @@ Every item applies to a fully differential OTA (`subckt dut_fd_ota VIP VIN VOCM 
 | **Integrity** | Supply surge ringing (`±50 mV`, `100k/300k/1M`) & CM step | `tb_fd_ota_supply_surge_cmstep.scs` (`supply_surge_cmstep`) |
 | **In-circuit** | Switched-capacitor stage `stb` (DM + CM), settling/dynamic vs. static error, output noise & device shares | `tb_fd_ota_sc_closed_loop.scs` (`sc_closed_loop`) |
 | **DC & Bias** | Accuracy-defined swing: $V_{od}$ range with $A \ge (1-\varepsilon)/(\varepsilon\beta)$ | `tb_fd_ota_gain_swing.scs` (`gain_swing`) |
-| **PVT** | `vdd` × `temp` sweep per corner, MOS saturation audit at every point | [`common/tb/tb_pvt_mc_wrapper_template.scs`](../common/tb/tb_pvt_mc_wrapper_template.scs) |
-| **Statistical** | Mismatch random offset $\sigma_{V_{\text{OS}}}$ (Monte Carlo) | [`common/tb/tb_mc_offset_template.scs`](../common/tb/tb_mc_offset_template.scs) |
+| **PVT** | `vdd` × `temp` sweep per corner, MOS saturation audit at every point | [`tb_fd_ota_pvt_mc.scs`](../fully_diff/tb_fd_ota_pvt_mc.scs) |
+| **Statistical** | Mismatch random offset $\sigma_{V_{\text{OS}}}$ (Monte Carlo) | [`tb_fd_ota_mc_offset.scs`](../fully_diff/tb_fd_ota_mc_offset.scs) |
 
 ---
 
@@ -67,7 +67,7 @@ In a perfectly symmetric FD transistor netlist:
 - Systematic differential $V_{\text{OS}} \equiv 0$, $\text{CMRR}_{\text{DM}} > 200\text{ dB}$, $\text{PSRR}_{\text{DM}} > 200\text{ dB}$, and even-order harmonic $\text{HD2} < -200\text{ dBc}$.
 - **Always add three explicit checks for FD signoff:**
   1. **Common-mode transfer metrics:** Measure **input-CM to output-CM gain** $A_{\text{cm,cm}}$ and **supply-to-output-CM PSRR** (`VDD→CM`, `VSS→CM`), which remain strictly finite even with perfect symmetry.
-  2. **Deterministic skew + Monte Carlo:** Inject a $1\%$ input-pair $W$ skew (or `v_os_dm` parameter) to verify deterministic offset sensitivity, and run `common/tb/tb_mc_offset_template.scs` (100+ mismatch draws) for $\sigma_{V_{\text{OS}}}$ and mismatch-limited $\text{CMRR}_{\text{DM}}$.
+  2. **Deterministic skew + Monte Carlo:** Inject a $1\%$ input-pair $W$ skew (or `v_os_dm` parameter) to verify deterministic offset sensitivity, and run `fully_diff/tb_fd_ota_mc_offset.scs` (100+ mismatch draws) for $\sigma_{V_{\text{OS}}}$ and mismatch-limited $\text{CMRR}_{\text{DM}}$.
   3. **Practical MC scoping:** Run full mismatch Monte Carlo on offset and small-signal CMRR/gain/UGF; large-signal FD capacitive step settling is dominated by PVT corners and bias current rather than local mismatch (and random offset conflicts with fixed `.ic` initial conditions unless an auto-zero reset phase is added).
 
 ### 2.7 Coherent THD & Full-Power Bandwidth

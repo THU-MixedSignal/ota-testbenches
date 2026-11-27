@@ -2,5 +2,5 @@
 simulator lang=spectre
 ahdl_include "va_ota_fd_cmfb.va"
 subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS
-    X0 (VIP VIN VOCM VCM_FB VOP VON VDD VSS) va_ota_fd_cmfb
+    X0 (VIP VIN VOCM VCM_FB VOP VON VDD VSS) va_ota_fd_cmfb v_os_dm=mm_vos
 ends dut_fd_ota

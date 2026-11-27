@@ -1,0 +1,62 @@
+// =============================================================================
+// Process-Independent Fully Differential OTA TB — Monte Carlo Mismatch Offset
+// =============================================================================
+// Runs N mismatch Monte Carlo draws of the OTA in an inverting gain -rf/rg loop
+// with both inputs at VOCM, and saves OUTP/OUTN per run. The output offset is
+// the input offset times the noise gain 1 + rf/rg (2 for rf = rg), so analyze
+// it with
+//   python3 ../common/tb/analyze_mc.py <raw> --noise-gain 2 --spec-mv 5
+// to get the input-referred mean, sigma, 3-sigma and yield.
+//
+// A fully differential OTA has zero systematic offset, so all spread comes from
+// the mismatch statistics of `models_corner.scs` (your PDK's local/mismatch
+// section). Split long jobs into batches with `tb_fd_ota_pvt_mc.scs`.
+//
+// DUT interface contract:
+//   subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS
+// =============================================================================
+
+simulator lang=spectre
+global 0
+
+include "models_corner.scs"
+include "dut_subckt.scs"
+
+parameters \
+    vdd=0.9 \
+    vocm=0.45 \
+    rf=100k \
+    rg=100k \
+    rcm=500k \
+    cload=2p \
+    n_runs=100 \
+    mc_seed=42 \
+    temp_c=27
+
+VSUP  (VDD 0)  vsource dc=vdd  type=dc
+VGND  (VSS 0)  vsource dc=0    type=dc
+VVOCM (VOCM 0) vsource dc=vocm type=dc
+
+// Inputs at VOCM through rg; negative DM feedback through rf
+RG_P (VOCM VIN) resistor r=rg
+RG_N (VOCM VIP) resistor r=rg
+RF_P (OUTP VIN) resistor r=rf
+RF_N (OUTN VIP) resistor r=rf
+
+I0    (VIP VIN VOCM VCM_FB OUTP OUTN VDD VSS) dut_fd_ota
+RCM_P (OUTP VCM_FB) resistor r=rcm
+RCM_N (OUTN VCM_FB) resistor r=rcm
+CL_P  (OUTP VSS) capacitor c=cload
+CL_N  (OUTN VSS) capacitor c=cload
+
+simulatorOptions options psfversion="1.4.0" \
+    reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
+    temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
+
+mc1 montecarlo variations=mismatch numruns=n_runs seed=mc_seed \
+    savefamilyplots=yes {
+    dcOp dc
+}
+
+save OUTP OUTN
+saveOptions options save=selected

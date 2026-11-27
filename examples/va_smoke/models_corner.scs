@@ -1,3 +1,13 @@
-// Empty: the bundled Verilog-A models need no device models.
-// For a real run, include your PDK corner section here instead.
+// Smoke-test "models": the bundled Verilog-A OTA needs no device models.
+// For a real run, include your PDK corner (and, for Monte Carlo, its
+// mismatch) section here instead.
 simulator lang=spectre
+
+// A stand-in mismatch statistic so the Monte Carlo decks show a spread:
+// dut_fd.scs feeds it to the model's input offset (0 in every nominal run).
+parameters mm_vos=0
+statistics {
+    mismatch {
+        vary mm_vos dist=gauss std=1m
+    }
+}
