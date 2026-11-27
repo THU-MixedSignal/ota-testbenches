@@ -1,0 +1,3 @@
+// Empty: the bundled Verilog-A models need no device models.
+// For a real run, include your PDK corner section here instead.
+simulator lang=spectre

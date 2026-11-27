@@ -1,0 +1,6 @@
+// Single-ended DUT wrapper around the bundled behavioral two-stage opamp.
+simulator lang=spectre
+ahdl_include "va_ota_2stage.va"
+subckt dut_ota VIP VIN VOUT VDD VSS
+    X0 (VIP VIN VOUT VDD VSS) va_ota_2stage
+ends dut_ota
