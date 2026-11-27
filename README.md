@@ -1,86 +1,43 @@
 # Fully Differential OTA Testbenches
 
-A complete, PDK-independent set of Spectre testbenches for verifying fully differential operational amplifiers and OTAs with common-mode feedback, with zero-dependency Python analyzers for their PSF ASCII results.
-
-Each deck includes only two files that you supply:
-
-- `models_corner.scs`: your PDK model section, one corner per netlist.
-- `dut_subckt.scs`: your amplifier wrapped in a fixed interface.
-
-No `analogLib` cells or foundry names are used. Run with Spectre X (`+preset=cx`) or plain Spectre. A behavioral Verilog-A FD OTA is bundled, so every deck runs out of the box.
-
-## Verification items
-
-21 items, measured by 12 decks. One deck covers several items: `tb_fd_ota_dc_signoff` alone covers items 1–5 and 16. The analyzers report 122 metrics in total.
-
-| # | Category | Item | Deck |
-|---|---|---|---|
-| 1 | DC | Systematic offset, supply current/power, output CM error | `tb_fd_ota_dc_signoff` |
-| 2 | DC | Offset and output-CM temperature drift | `tb_fd_ota_dc_signoff` |
-| 3 | DC | Input common-mode range (several definitions) | `tb_fd_ota_dc_signoff` |
-| 4 | DC | Output swing vs. load resistance | `tb_fd_ota_dc_signoff` |
-| 5 | DC | Input overdrive phase-reversal check | `tb_fd_ota_dc_signoff` |
-| 6 | DC | Swing defined by closed-loop accuracy, `A >= (1-err)/(err*beta)` | `tb_fd_ota_gain_swing` |
-| 7 | AC | Loop gain, UGF, phase and gain margin (DM and CMFB loops) | `tb_fd_ota_dm_cm_stb` |
-| 8 | AC | Closed-loop bandwidth, 0.1 dB flatness, peaking, group delay | `tb_fd_ota_cl_zout_gm` |
-| 9 | AC | CMRR(f) | `tb_fd_ota_cmrr_psrr_noise` |
-| 10 | AC | PSRR+(f), PSRR−(f) | `tb_fd_ota_cmrr_psrr_noise` |
-| 11 | AC | Output impedance (DM and CM), input resistance and capacitance | `tb_fd_ota_cl_zout_gm` |
-| 12 | Noise | Spot and white noise, 1/f corner, integrated RMS noise | `tb_fd_ota_cmrr_psrr_noise` |
-| 13 | g_m | Transconductance, linear input range, g_m/I_DD, max output current, g_m(f) | `tb_fd_ota_cl_zout_gm` |
-| 14 | Transient | Slew rate, 0.1 % / 0.01 % settling, overshoot | `tb_fd_ota_slew_settle` |
-| 15 | Transient | Coherent THD/HD2/HD3/SFDR and full-power bandwidth | `tb_fd_ota_thd_fpbw` |
-| 16 | Limits | Operating supply and temperature range | `tb_fd_ota_dc_signoff` |
-| 17 | Integrity | Power-up/down ramp stability | `tb_fd_ota_power_ramp` |
-| 18 | Integrity | Supply surge ringing and input CM step | `tb_fd_ota_supply_surge_cmstep` |
-| 19 | In-circuit | Switched-capacitor stage: stability, settling (dynamic vs. static error), noise and device shares | `tb_fd_ota_sc_closed_loop` |
-| 20 | PVT | Supply × temperature sweep per corner, saturation audit at every point | `tb_fd_ota_pvt_mc` |
-| 21 | Statistical | Monte Carlo mismatch offset (batched, reproducible) | `tb_fd_ota_mc_offset` |
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| [`fully_diff/`](fully_diff/README.md) | 12 decks (10 measurement decks, PVT and Monte Carlo) and `analyze_fd_ota.py` |
-| `common/tb/` | `analyze_mc.py` (Monte Carlo statistics, pools batches) and `analyze_op_region.py` (saturation audit) |
-| `common/` | `psf_utils.py` (PSF ASCII parser, FFT and crossing helpers) and a generic textbook BSIM4 card for smoke tests |
-| `va/` | Behavioral fully differential OTA with CMFB (`va_ota_fd_cmfb.va`), for smoke tests |
-| `examples/va_smoke/` | A DUT wrapper for the bundled model and `run_all.sh`, which runs every deck and every analyzer |
-| [`docs/`](docs/signoff-testbench-methodology.md) | [Methodology](docs/signoff-testbench-methodology.md) and the [verification guide and pitfalls](docs/simulation-and-verification.md) |
-
-## DUT interface
+PDK-independent Spectre testbenches and Python analyzers for full verification of a fully differential OTA with CMFB. A deck includes only two files that you supply: `models_corner.scs` (your PDK corner) and `dut_subckt.scs` (your OTA):
 
 ```spectre
-// VCM_FB: the CMFB sense input, driven by the deck's output CM divider
-subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS
-    // your amplifier and CMFB
-ends dut_fd_ota
+subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS   // VCM_FB: CMFB sense input
 ```
+
+## Testbenches (`fully_diff/`)
+
+| Deck | Measures |
+|---|---|
+| `tb_fd_ota_dm_cm_stb` | Loop gain, UGF, PM, GM of the DM and CMFB loops |
+| `tb_fd_ota_dc_signoff` | Offset, current/power, output-CM error, temperature drift, ICMR, swing vs. R_L, phase reversal, supply and temperature range |
+| `tb_fd_ota_gain_swing` | Swing where loop accuracy holds, `A >= (1-err)/(err*beta)` |
+| `tb_fd_ota_cmrr_psrr_noise` | CMRR(f), PSRR±(f), input-referred noise, 1/f corner |
+| `tb_fd_ota_cl_zout_gm` | Closed-loop bandwidth and group delay, DM/CM output impedance, input impedance, g_m and linear range |
+| `tb_fd_ota_slew_settle` | Slew rate, 0.1 % / 0.01 % settling |
+| `tb_fd_ota_thd_fpbw` | THD, HD2/HD3, SFDR, full-power bandwidth |
+| `tb_fd_ota_sc_closed_loop` | In a switched-capacitor stage: stability, settling (dynamic vs. static error), noise and device shares |
+| `tb_fd_ota_power_ramp` | Power-up/down stability |
+| `tb_fd_ota_supply_surge_cmstep` | Supply surge and input CM step |
+| `tb_fd_ota_pvt_mc` | Supply × temperature sweep with a saturation audit at every point; batched Monte Carlo |
+| `tb_fd_ota_mc_offset` | Monte Carlo mismatch offset |
+
+Analyzers: `fully_diff/analyze_fd_ota.py <deck> <raw>`, `common/tb/analyze_mc.py`, `common/tb/analyze_op_region.py`. Each deck's header lists its parameters; each analyzer's `--help` lists its options. Background and pitfalls: [`docs/`](docs/signoff-testbench-methodology.md).
 
 ## Quick start
 
-1. Smoke-test every deck with the bundled models (needs `spectre` on `PATH`):
+Run every deck and analyzer against the bundled Verilog-A OTA (`va/`), no PDK needed:
 
-   ```bash
-   examples/va_smoke/run_all.sh
-   ```
+```bash
+examples/va_smoke/run_all.sh
+```
 
-2. Analyze one run (Python 3 with NumPy):
+For your design, put the deck, `models_corner.scs` and `dut_subckt.scs` in one folder:
 
-   ```bash
-   python3 fully_diff/analyze_fd_ota.py dm_cm_stb examples/va_smoke/out/tb_fd_ota_dm_cm_stb/raw
-   ```
+```bash
+spectre +preset=cx -format psfascii -raw raw tb_fd_ota_dm_cm_stb.scs
+python3 fully_diff/analyze_fd_ota.py dm_cm_stb raw
+```
 
-3. For your own design, put `models_corner.scs`, `dut_subckt.scs` and the deck in one folder, then run:
-
-   ```bash
-   spectre +preset=cx -format psfascii -raw raw tb_fd_ota_sc_closed_loop.scs
-   ```
-
-   Each deck's header lists its parameters, such as `vdd`, `vocm`, loads and feedback values. Set them for your design. Each analyzer's `--help` lists its options.
-
-`scripts/check_repo.py` checks that the repository stays free of PDK names and that its links and scripts are intact.
-
-## License
-
-MIT
+License: MIT
