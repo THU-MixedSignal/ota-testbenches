@@ -1,4 +1,4 @@
-# Fully Differential Amplifier Testbenches
+# Fully Differential OTA Testbenches
 
 A complete, PDK-independent set of Spectre testbenches for verifying fully differential operational amplifiers and OTAs with common-mode feedback, with zero-dependency Python analyzers for their PSF ASCII results.
 
